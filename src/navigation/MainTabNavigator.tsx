@@ -1,14 +1,9 @@
 
 import React from 'react';
-
 import {Text} from 'react-native';
-
 import {createBottomTabNavigator} from '@react-navigation/bottom-tabs';
 
-import {useSafeAreaInsets} from 'react-native-safe-area-context';
-
 import {MainTabParamList} from './types';
-
 import {Colors} from '../theme';
 
 import HomeScreen from '../features/home/screens/HomeScreen';
@@ -32,23 +27,18 @@ const icons: Record<keyof MainTabParamList, string> = {
 };
 
 const MainTabNavigator = () => {
-  const insets = useSafeAreaInsets();
-
-  const bottomSpace = insets.bottom;
-
   return (
     <Tab.Navigator
       initialRouteName="Accueil"
       screenOptions={({route}) => ({
         headerShown: false,
-
         tabBarActiveTintColor: Colors.primary,
         tabBarInactiveTintColor: Colors.textSecondary,
 
+        // Laisse React Navigation gérer automatiquement
+        // la zone de navigation système Android.
         tabBarStyle: {
-          height: 62 + bottomSpace,
           paddingTop: 6,
-          paddingBottom: bottomSpace + 4,
           backgroundColor: Colors.white,
           borderTopColor: Colors.border,
           elevation: 0,
@@ -69,42 +59,13 @@ const MainTabNavigator = () => {
           </Text>
         ),
       })}>
-
-      <Tab.Screen
-        name="Accueil"
-        component={HomeScreen}
-      />
-
-      <Tab.Screen
-        name="Coran"
-        component={QuranScreen}
-      />
-
-      <Tab.Screen
-        name="Adhkar"
-        component={AdhkarScreen}
-      />
-
-      <Tab.Screen
-        name="Qibla"
-        component={QiblaScreen}
-      />
-
-      <Tab.Screen
-        name="Profil"
-        component={ProfileScreen}
-      />
-
-      <Tab.Screen
-        name="Tasbih"
-        component={TasbihScreen}
-      />
-
-      <Tab.Screen
-        name="Prière"
-        component={PrayerScreen}
-      />
-
+      <Tab.Screen name="Accueil" component={HomeScreen} />
+      <Tab.Screen name="Coran" component={QuranScreen} />
+      <Tab.Screen name="Adhkar" component={AdhkarScreen} />
+      <Tab.Screen name="Qibla" component={QiblaScreen} />
+      <Tab.Screen name="Profil" component={ProfileScreen} />
+      <Tab.Screen name="Tasbih" component={TasbihScreen} />
+      <Tab.Screen name="Prière" component={PrayerScreen} />
     </Tab.Navigator>
   );
 };

@@ -1,13 +1,13 @@
 
 import React from 'react';
-import {createNativeStackNavigator} from '@react-navigation/native-stack';
 import {NavigationContainer} from '@react-navigation/native';
+import {createNativeStackNavigator} from '@react-navigation/native-stack';
 
 import {RootStackParamList} from './types';
 import WelcomeScreen from '../features/home/screens/WelcomeScreen';
 import MainTabNavigator from './MainTabNavigator';
+import NearbyMosquesScreen from '../features/prayer/component/NearbyMosquesScreen';
 
-import NearbyMosquesScreen from '../features/prayer/component/NearbyMosquesScreen'
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
 const AppNavigator = () => {
@@ -22,11 +22,12 @@ const AppNavigator = () => {
           name="Welcome"
           component={WelcomeScreen}
         />
-<Stack.Screen
-  name="NearbyMosques"
-  component={NearbyMosquesScreen}
-  options={{title: 'Mosquées à proximité'}}
-/>
+
+        <Stack.Screen
+          name="NearbyMosques"
+          component={NearbyMosquesScreen}
+        />
+
         <Stack.Screen
           name="MainTabs"
           component={MainTabNavigator}

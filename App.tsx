@@ -1,4 +1,3 @@
-
 import React from 'react';
 import {StatusBar} from 'react-native';
 import {SafeAreaProvider} from 'react-native-safe-area-context';
@@ -13,7 +12,6 @@ const App = () => {
         backgroundColor={Colors.background}
         barStyle="dark-content"
       />
-
       <AppNavigator />
     </SafeAreaProvider>
   );
