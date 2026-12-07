@@ -1,9 +1,14 @@
 
 import React from 'react';
+
 import {Text} from 'react-native';
+
 import {createBottomTabNavigator} from '@react-navigation/bottom-tabs';
 
+import {useSafeAreaInsets} from 'react-native-safe-area-context';
+
 import {MainTabParamList} from './types';
+
 import {Colors} from '../theme';
 
 import HomeScreen from '../features/home/screens/HomeScreen';
@@ -13,7 +18,6 @@ import QiblaScreen from '../features/qibla/screens/QiblaScreen';
 import ProfileScreen from '../features/profile/screens/ProfileScreen';
 import TasbihScreen from '../features/tasbih/screens/TasbihScreen';
 import PrayerScreen from '../features/prayer/screen/PrayerScreen';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 const Tab = createBottomTabNavigator<MainTabParamList>();
 
@@ -23,14 +27,15 @@ const icons: Record<keyof MainTabParamList, string> = {
   Adhkar: '🤲',
   Qibla: '🧭',
   Profil: '👤',
-    Tasbih: '📿',
-    Prière: '🕌',
+  Tasbih: '📿',
+  Prière: '🕌',
 };
 
 const MainTabNavigator = () => {
-      const insets = useSafeAreaInsets();
+  const insets = useSafeAreaInsets();
 
   const bottomSpace = insets.bottom;
+
   return (
     <Tab.Navigator
       initialRouteName="Accueil"
@@ -40,14 +45,14 @@ const MainTabNavigator = () => {
         tabBarActiveTintColor: Colors.primary,
         tabBarInactiveTintColor: Colors.textSecondary,
 
- tabBarStyle: {
-  height: 62 + bottomSpace,
-  paddingTop: 6,
-  paddingBottom: bottomSpace + 4,
-  backgroundColor: Colors.white,
-  borderTopColor: Colors.border,
-  elevation: 0,
-},
+        tabBarStyle: {
+          height: 62 + bottomSpace,
+          paddingTop: 6,
+          paddingBottom: bottomSpace + 4,
+          backgroundColor: Colors.white,
+          borderTopColor: Colors.border,
+          elevation: 0,
+        },
 
         tabBarLabelStyle: {
           fontSize: 11,
@@ -64,20 +69,42 @@ const MainTabNavigator = () => {
           </Text>
         ),
       })}>
-      <Tab.Screen name="Accueil" component={HomeScreen} />
-      <Tab.Screen name="Coran" component={QuranScreen} />
-      <Tab.Screen name="Adhkar" component={AdhkarScreen} />
-      <Tab.Screen name="Qibla" component={QiblaScreen} />
-      <Tab.Screen name="Profil" component={ProfileScreen} />
-        <Tab.Screen name="Tasbih" component={TasbihScreen} />
-        <Tab.Screen
-  name="Prière"
-  component={PrayerScreen}
-  options={{
-    tabBarLabel: 'Prière',
-    tabBarIcon: () => <Text style={{fontSize: 19}}>🕌</Text>,
-  }}
-/>
+
+      <Tab.Screen
+        name="Accueil"
+        component={HomeScreen}
+      />
+
+      <Tab.Screen
+        name="Coran"
+        component={QuranScreen}
+      />
+
+      <Tab.Screen
+        name="Adhkar"
+        component={AdhkarScreen}
+      />
+
+      <Tab.Screen
+        name="Qibla"
+        component={QiblaScreen}
+      />
+
+      <Tab.Screen
+        name="Profil"
+        component={ProfileScreen}
+      />
+
+      <Tab.Screen
+        name="Tasbih"
+        component={TasbihScreen}
+      />
+
+      <Tab.Screen
+        name="Prière"
+        component={PrayerScreen}
+      />
+
     </Tab.Navigator>
   );
 };

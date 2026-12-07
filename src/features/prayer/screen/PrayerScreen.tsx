@@ -1,285 +1,540 @@
 
 import React, {useCallback, useEffect, useState} from 'react';
+
 import {
   ActivityIndicator,
+  Pressable,
   ScrollView,
   StyleSheet,
   Text,
-  TouchableOpacity,
   View,
 } from 'react-native';
 
-import {getPrayerTimes, PrayerData} from '../services/prayerService';
-import {Colors, Spacing, Radius} from '../../../theme';
+import {SafeAreaView} from 'react-native-safe-area-context';
 
-const PRAYERS = [
-  {key: 'Fajr', name: 'Fajr', arabic: 'الفجر', icon: '🌙'},
-  {key: 'Dhuhr', name: 'Dhuhr', arabic: 'الظهر', icon: '☀️'},
-  {key: 'Asr', name: 'Asr', arabic: 'العصر', icon: '🌤️'},
-  {key: 'Maghrib', name: 'Maghrib', arabic: 'المغرب', icon: '🌇'},
-  {key: 'Isha', name: 'Isha', arabic: 'العشاء', icon: '🌃'},
-] as const;
+import LocationService from '../../../services/LocationService';
 
-export default function PrayerScreen() {
-  const [prayerData, setPrayerData] = useState<PrayerData | null>(null);
+import PrayerService from '../services/prayerService';
+
+import type {
+  PrayerDay,
+  PrayerTimings,
+} from '../services/prayerService';
+
+import {
+  Colors,
+  Spacing,
+  Radius,
+} from '../../../theme';
+
+import NearbyMosquesSection from './NearbyMosquesSection'
+
+type PrayerItem = {
+  key: keyof PrayerTimings;
+  name: string;
+  arabic: string;
+  icon: string;
+};
+
+const PRAYERS: PrayerItem[] = [
+  {
+    key: 'Fajr',
+    name: 'Fajr',
+    arabic: 'الفجر',
+    icon: '🌅',
+  },
+  {
+    key: 'Sunrise',
+    name: 'Lever du soleil',
+    arabic: 'الشروق',
+    icon: '🌄',
+  },
+  {
+    key: 'Dhuhr',
+    name: 'Dhuhr',
+    arabic: 'الظهر',
+    icon: '☀️',
+  },
+  {
+    key: 'Asr',
+    name: 'Asr',
+    arabic: 'العصر',
+    icon: '🌤️',
+  },
+  {
+    key: 'Maghrib',
+    name: 'Maghrib',
+    arabic: 'المغرب',
+    icon: '🌇',
+  },
+  {
+    key: 'Isha',
+    name: 'Isha',
+    arabic: 'العشاء',
+    icon: '🌙',
+  },
+];
+
+const formatTime = (time: string): string => {
+  if (!time || time === '--:--') {
+    return '--:--';
+  }
+
+  return time.substring(0, 5);
+};
+
+const PrayerScreen = () => {
+  // Horaires de prière
+  const [prayerData, setPrayerData] =
+    useState<PrayerDay | null>(null);
+
+  // Position GPS
+  const [coordinates, setCoordinates] = useState<{
+    latitude: number;
+    longitude: number;
+  } | null>(null);
+
+  // Ville et pays
+  const [locationName, setLocationName] =
+    useState('Localisation non définie');
+
+  // États de chargement
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState('');
 
-  const loadPrayerTimes = useCallback(async () => {
+  /**
+   * Charger la localisation et les horaires.
+   */
+  const loadPrayerData = useCallback(async () => {
     try {
       setLoading(true);
-      setError(null);
+      setError('');
 
-      const data = await getPrayerTimes();
-      setPrayerData(data);
-    } catch (err) {
-      console.error('Prayer API error:', err);
-      setError(
-        'Impossible de charger les horaires. Vérifie ta connexion Internet.',
+      // 1. Récupérer la position GPS
+      const currentLocation =
+        await LocationService.getCurrentLocation();
+
+      const latitude = currentLocation.latitude;
+      const longitude = currentLocation.longitude;
+
+      // 2. Enregistrer les coordonnées
+      setCoordinates({
+        latitude,
+        longitude,
+      });
+
+      // 3. Charger ville et horaires en parallèle
+      const [city, data] = await Promise.all([
+        PrayerService.getCityAndCountry(
+          latitude,
+          longitude,
+        ),
+
+        PrayerService.getPrayerTimes(
+          latitude,
+          longitude,
+        ),
+      ]);
+
+      // 4. Mettre à jour les données
+      setLocationName(
+        `${city.city}, ${city.country}`,
       );
+
+      setPrayerData(data);
+
+    } catch (e) {
+      console.error('Erreur PrayerScreen:', e);
+
+      setError(
+        e instanceof Error
+          ? e.message
+          : 'Impossible de charger les horaires de prière.',
+      );
+
     } finally {
       setLoading(false);
     }
   }, []);
 
+  // Chargement initial
   useEffect(() => {
-    loadPrayerTimes();
-  }, [loadPrayerTimes]);
-
-  if (loading) {
-    return (
-      <View style={styles.center}>
-        <ActivityIndicator size="large" color={Colors.primary} />
-        <Text style={styles.loadingText}>Chargement des horaires...</Text>
-      </View>
-    );
-  }
-
-  if (error || !prayerData) {
-    return (
-      <View style={styles.center}>
-        <Text style={styles.errorIcon}>⚠️</Text>
-        <Text style={styles.errorText}>
-          {error ?? 'Aucune donnée disponible.'}
-        </Text>
-
-        <TouchableOpacity
-          style={styles.retryButton}
-          onPress={loadPrayerTimes}>
-          <Text style={styles.retryText}>Réessayer</Text>
-        </TouchableOpacity>
-      </View>
-    );
-  }
+    loadPrayerData();
+  }, [loadPrayerData]);
 
   return (
-    <ScrollView
-      style={styles.container}
-      contentContainerStyle={styles.content}
-      showsVerticalScrollIndicator={false}>
-      <View style={styles.header}>
-        <Text style={styles.title}>Horaires de prière</Text>
-        <Text style={styles.location}>📍 {prayerData.location}</Text>
-      </View>
+    <SafeAreaView
+      style={styles.safeArea}
+      edges={['top']}
+    >
+      <ScrollView
+        style={styles.container}
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+        automaticallyAdjustContentInsets={false}
+        contentInsetAdjustmentBehavior="never"
+      >
 
-      <View style={styles.hijriCard}>
-        <Text style={styles.hijriLabel}>Date hégirienne</Text>
-        <Text style={styles.hijriDate}>
-          {prayerData.hijriDate}
-        </Text>
-        <Text style={styles.hijriMonth}>
-          {prayerData.hijriMonth} {prayerData.hijriYear}
-        </Text>
-      </View>
+        {/* Header */}
+        <View style={styles.header}>
+          <Text style={styles.title}>
+            Horaires de prière
+          </Text>
 
-      <Text style={styles.sectionTitle}>Les cinq prières</Text>
-
-      {PRAYERS.map(prayer => (
-        <View key={prayer.key} style={styles.prayerCard}>
-          <View style={styles.prayerLeft}>
-            <Text style={styles.prayerIcon}>{prayer.icon}</Text>
-            <View>
-              <Text style={styles.prayerName}>{prayer.name}</Text>
-              <Text style={styles.prayerArabic}>{prayer.arabic}</Text>
-            </View>
-          </View>
-
-          <Text style={styles.prayerTime}>
-            {prayerData.timings[prayer.key]}
+          <Text style={styles.subtitle}>
+            مواقيت الصلاة
           </Text>
         </View>
-      ))}
 
-      <View style={styles.sunriseCard}>
-        <Text style={styles.sunriseLabel}>🌅 Lever du soleil</Text>
-        <Text style={styles.sunriseTime}>
-          {prayerData.timings.Sunrise}
+        {/* Localisation */}
+        <View style={styles.locationCard}>
+          <Text style={styles.locationIcon}>
+            📍
+          </Text>
+
+          <View style={styles.locationInfo}>
+            <Text style={styles.locationLabel}>
+              Ma localisation
+            </Text>
+
+            <Text style={styles.locationName}>
+              {locationName}
+            </Text>
+          </View>
+
+          <Pressable
+            style={[
+              styles.refreshButton,
+              loading && styles.disabledButton,
+            ]}
+            onPress={loadPrayerData}
+            disabled={loading}
+          >
+            <Text style={styles.refreshText}>
+              Actualiser
+            </Text>
+          </Pressable>
+        </View>
+
+        {/* Chargement */}
+        {loading && (
+          <View style={styles.loadingContainer}>
+            <ActivityIndicator
+              size="large"
+              color={Colors.primary}
+            />
+
+            <Text style={styles.loadingText}>
+              Chargement des horaires...
+            </Text>
+          </View>
+        )}
+
+        {/* Erreur */}
+        {!loading && error !== '' && (
+          <View style={styles.errorCard}>
+            <Text style={styles.errorText}>
+              {error}
+            </Text>
+
+            <Pressable
+              style={styles.retryButton}
+              onPress={loadPrayerData}
+            >
+              <Text style={styles.retryText}>
+                Réessayer
+              </Text>
+            </Pressable>
+          </View>
+        )}
+
+        {/* Données des prières */}
+        {!loading && prayerData !== null && (
+          <>
+
+            {/* Date Hijri */}
+            <View style={styles.hijriCard}>
+              <Text style={styles.moonIcon}>
+                🌙
+              </Text>
+
+              <View style={styles.hijriInfo}>
+                <Text style={styles.hijriLabel}>
+                  Date Hijri
+                </Text>
+
+                <Text style={styles.hijriDate}>
+                  {prayerData.hijriDate}
+                </Text>
+
+                <Text style={styles.hijriMonth}>
+                  {prayerData.hijriMonth}{' '}
+                  {prayerData.hijriYear}
+                </Text>
+              </View>
+            </View>
+
+            {/* Liste des horaires */}
+            <Text style={styles.sectionTitle}>
+              Les horaires du jour
+            </Text>
+
+            <View style={styles.prayerList}>
+              {PRAYERS.map(prayer => (
+                <View
+                  key={prayer.key}
+                  style={styles.prayerItem}
+                >
+                  <View style={styles.prayerInfo}>
+                    <Text style={styles.prayerIcon}>
+                      {prayer.icon}
+                    </Text>
+
+                    <View>
+                      <Text style={styles.prayerName}>
+                        {prayer.name}
+                      </Text>
+
+                      <Text style={styles.prayerArabic}>
+                        {prayer.arabic}
+                      </Text>
+                    </View>
+                  </View>
+
+                  <Text style={styles.prayerTime}>
+                    {formatTime(
+                      prayerData.timings[prayer.key],
+                    )}
+                  </Text>
+                </View>
+              ))}
+            </View>
+
+          </>
+        )}
+
+        {/* Mosquées à proximité */}
+    <NearbyMosquesSection
+          latitude={coordinates?.latitude ?? null}
+          longitude={coordinates?.longitude ?? null}
+        />
+        {/* Footer */}
+        <Text style={styles.footer}>
+          NoorMuslim • نور المسلم
         </Text>
-      </View>
 
-      <Text style={styles.footer}>
-        Méthode de calcul : Muslim World League
-      </Text>
-
-      <TouchableOpacity
-        style={styles.refreshButton}
-        onPress={loadPrayerTimes}>
-        <Text style={styles.refreshText}>Actualiser les horaires</Text>
-      </TouchableOpacity>
-    </ScrollView>
+      </ScrollView>
+    </SafeAreaView>
   );
-}
+};
 
+export default PrayerScreen;
+
+// Styles
 const styles = StyleSheet.create({
+  safeArea: {
+    flex: 1,
+    backgroundColor: Colors.background,
+  },
+
   container: {
     flex: 1,
     backgroundColor: Colors.background,
   },
+
   content: {
-    padding: Spacing.lg,
-    paddingBottom: Spacing.xxl,
+    padding: Spacing.md,
+    paddingBottom: 35,
   },
-  center: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: Spacing.xl,
-    backgroundColor: Colors.background,
-  },
-  loadingText: {
-    marginTop: Spacing.md,
-    color: Colors.textSecondary,
-    fontSize: 15,
-  },
-  errorIcon: {
-    fontSize: 40,
-    marginBottom: Spacing.md,
-  },
-  errorText: {
-    color: Colors.text,
-    fontSize: 16,
-    textAlign: 'center',
-    marginBottom: Spacing.lg,
-  },
-  retryButton: {
-    backgroundColor: Colors.primary,
-    paddingVertical: 12,
-    paddingHorizontal: 28,
-    borderRadius: Radius.md,
-  },
-  retryText: {
-    color: Colors.white,
-    fontWeight: '700',
-  },
+
   header: {
     marginBottom: Spacing.lg,
   },
+
   title: {
-    color: Colors.text,
     fontSize: 25,
     fontWeight: '700',
+    color: Colors.primaryDark,
   },
-  location: {
+
+  subtitle: {
+    fontSize: 15,
     color: Colors.textSecondary,
-    fontSize: 14,
-    marginTop: 6,
+    marginTop: 5,
   },
-  hijriCard: {
-    backgroundColor: Colors.primary,
-    borderRadius: Radius.lg,
-    padding: Spacing.lg,
+
+  locationCard: {
+    flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: Spacing.xl,
+    backgroundColor: Colors.surface,
+    padding: Spacing.md,
+    borderRadius: Radius.lg,
+    marginBottom: Spacing.lg,
   },
-  hijriLabel: {
-    color: Colors.white,
-    opacity: 0.85,
+
+  locationIcon: {
+    fontSize: 23,
+    marginRight: Spacing.sm,
+  },
+
+  locationInfo: {
+    flex: 1,
+  },
+
+  locationLabel: {
+    fontSize: 12,
+    color: Colors.textSecondary,
+  },
+
+  locationName: {
     fontSize: 14,
-  },
-  hijriDate: {
-    color: Colors.white,
-    fontSize: 30,
     fontWeight: '700',
-    marginTop: 8,
-  },
-  hijriMonth: {
-    color: Colors.white,
-    fontSize: 16,
+    color: Colors.text,
     marginTop: 4,
   },
-  sectionTitle: {
-    color: Colors.text,
-    fontSize: 19,
-    fontWeight: '700',
-    marginBottom: Spacing.md,
-  },
-  prayerCard: {
-    backgroundColor: Colors.surface,
+
+  refreshButton: {
+    backgroundColor: Colors.primary,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
     borderRadius: Radius.md,
-    padding: Spacing.md,
-    marginBottom: Spacing.sm,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    borderWidth: 1,
-    borderColor: Colors.border,
   },
-  prayerLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
+
+  disabledButton: {
+    opacity: 0.5,
   },
-  prayerIcon: {
-    fontSize: 24,
-    marginRight: Spacing.md,
-  },
-  prayerName: {
-    color: Colors.text,
-    fontSize: 16,
+
+  refreshText: {
+    color: Colors.white,
+    fontSize: 12,
     fontWeight: '600',
   },
-  prayerArabic: {
+
+  loadingContainer: {
+    alignItems: 'center',
+    paddingVertical: 40,
+  },
+
+  loadingText: {
+    marginTop: 12,
     color: Colors.textSecondary,
+  },
+
+  errorCard: {
+    padding: 18,
+    backgroundColor: Colors.surface,
+    borderRadius: Radius.lg,
+    alignItems: 'center',
+  },
+
+  errorText: {
+    color: Colors.error,
+    textAlign: 'center',
+    marginBottom: 15,
+  },
+
+  retryButton: {
+    paddingHorizontal: 20,
+    paddingVertical: 12,
+    backgroundColor: Colors.primary,
+    borderRadius: Radius.md,
+  },
+
+  retryText: {
+    color: Colors.white,
+    fontWeight: '600',
+  },
+
+  hijriCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: Colors.primaryLight,
+    padding: Spacing.lg,
+    borderRadius: Radius.lg,
+    marginBottom: Spacing.lg,
+  },
+
+  moonIcon: {
+    fontSize: 35,
+    marginRight: Spacing.md,
+  },
+
+  hijriInfo: {
+    flex: 1,
+  },
+
+  hijriLabel: {
+    color: Colors.textSecondary,
+    fontSize: 12,
+  },
+
+  hijriDate: {
+    color: Colors.primaryDark,
+    fontSize: 23,
+    fontWeight: '700',
+    marginTop: 4,
+  },
+
+  hijriMonth: {
+    color: Colors.text,
     fontSize: 14,
     marginTop: 3,
   },
-  prayerTime: {
-    color: Colors.primary,
-    fontSize: 20,
-    fontWeight: '700',
-  },
-  sunriseCard: {
-    backgroundColor: Colors.secondaryLight,
-    padding: Spacing.md,
-    borderRadius: Radius.md,
-    marginTop: Spacing.sm,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  sunriseLabel: {
-    color: Colors.text,
-    fontSize: 15,
-    fontWeight: '600',
-  },
-  sunriseTime: {
-    color: Colors.text,
+
+  sectionTitle: {
     fontSize: 18,
     fontWeight: '700',
+    color: Colors.text,
+    marginBottom: Spacing.md,
   },
-  footer: {
-    color: Colors.textSecondary,
-    fontSize: 12,
-    textAlign: 'center',
-    marginTop: Spacing.lg,
+
+  prayerList: {
+    backgroundColor: Colors.surface,
+    borderRadius: Radius.lg,
+    paddingHorizontal: Spacing.md,
   },
-  refreshButton: {
-    marginTop: Spacing.md,
-    padding: Spacing.md,
+
+  prayerItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: Spacing.md,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: Colors.border,
+  },
+
+  prayerInfo: {
+    flexDirection: 'row',
     alignItems: 'center',
   },
-  refreshText: {
-    color: Colors.primary,
-    fontSize: 14,
+
+  prayerIcon: {
+    fontSize: 23,
+    marginRight: Spacing.md,
+  },
+
+  prayerName: {
+    fontSize: 15,
+    fontWeight: '600',
+    color: Colors.text,
+  },
+
+  prayerArabic: {
+    fontSize: 12,
+    color: Colors.textSecondary,
+    marginTop: 3,
+  },
+
+  prayerTime: {
+    fontSize: 17,
     fontWeight: '700',
+    color: Colors.primary,
+  },
+
+  footer: {
+    textAlign: 'center',
+    color: Colors.textSecondary,
+    fontSize: 11,
+    marginTop: Spacing.xl,
   },
 });

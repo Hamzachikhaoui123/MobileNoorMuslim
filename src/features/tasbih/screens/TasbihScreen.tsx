@@ -8,6 +8,7 @@ import {
   ScrollView,
   Alert,
   ActivityIndicator,
+  ViewStyle,
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
@@ -326,8 +327,8 @@ const TasbihScreen = () => {
 
         {lastSevenDays.map(day => {
           const value = history[day.key] || 0;
-          const width =
-            bestDay > 0 ? `${(value / bestDay) * 100}%` : '0%';
+       const width: ViewStyle['width'] =
+  bestDay > 0 ? `${(value / bestDay) * 100}%` : '0%';
 
           return (
             <View key={day.key} style={styles.historyRow}>

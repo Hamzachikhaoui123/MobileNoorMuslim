@@ -1,4 +1,10 @@
 
+export interface CityLocation {
+  city: string;
+  country: string;
+  countryCode: string;
+}
+
 export interface PrayerTimings {
   Fajr: string;
   Sunrise: string;
@@ -8,101 +14,109 @@ export interface PrayerTimings {
   Isha: string;
 }
 
-export interface PrayerApiResponse {
-  code: number;
-  status: string;
-  data: {
-    timings: PrayerTimings;
-    date: {
-      readable: string;
-      hijri: {
-        date: string;
-        day: string;
-        month: {
-          number: number;
-          en: string;
-          ar: string;
-        };
-        year: string;
-      };
-    };
-    meta: {
-      timezone: string;
-      method: {
-        id: number;
-        name: string;
-      };
-    };
-  };
-}
-
-export interface PrayerData {
+export interface PrayerDay {
   timings: PrayerTimings;
   hijriDate: string;
   hijriMonth: string;
   hijriYear: string;
-  timezone: string;
-  location: string;
 }
 
-const BASE_URL = 'https://api.aladhan.com/v1';
+class PrayerService {
+  /**
+   * Convertit les coordonnées GPS en ville et pays.
+   */
+  static async getCityAndCountry(
+    latitude: number,
+    longitude: number,
+  ): Promise<CityLocation> {
+    const url =
+      `https://api.bigdatacloud.net/data/reverse-geocode-client` +
+      `?latitude=${latitude}&longitude=${longitude}&localityLanguage=fr`;
 
-const CITY = 'Sfax';
-const COUNTRY = 'Tunisia';
-const METHOD = 3;
+    const response = await fetch(url);
 
-const getFormattedDate = (): string => {
-  const date = new Date();
+    if (!response.ok) {
+      throw new Error(
+        'Impossible de récupérer la ville et le pays.',
+      );
+    }
 
-  const day = String(date.getDate()).padStart(2, '0');
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const year = date.getFullYear();
+    const data = await response.json();
 
-  return `${day}-${month}-${year}`;
-};
-
-const cleanTime = (time: string): string => {
-  return time.split(' ')[0];
-};
-
-export const getPrayerTimes = async (): Promise<PrayerData> => {
-  const date = getFormattedDate();
-
-  const url =
-    `${BASE_URL}/timingsByCity/${date}` +
-    `?city=${encodeURIComponent(CITY)}` +
-    `&country=${encodeURIComponent(COUNTRY)}` +
-    `&method=${METHOD}`;
-
-  const response = await fetch(url);
-
-  if (!response.ok) {
-    throw new Error(
-      `Erreur API horaires de prière : ${response.status}`,
-    );
+    return {
+      city:
+        data.city ||
+        data.locality ||
+        data.localityInfo?.administrative?.[0]?.name ||
+        'Ville inconnue',
+      country: data.countryName || 'Pays inconnu',
+      countryCode: data.countryCode || '',
+    };
   }
 
-  const result: PrayerApiResponse = await response.json();
+  /**
+   * Récupère les horaires de prière et la date hégirienne.
+   *
+   * @param latitude Latitude GPS
+   * @param longitude Longitude GPS
+   * @param requestedDate Date demandée (aujourd'hui par défaut)
+   */
+  static async getPrayerTimes(
+    latitude: number,
+    longitude: number,
+    requestedDate: Date = new Date(),
+  ): Promise<PrayerDay> {
 
-  if (result.code !== 200 || !result.data?.timings) {
-    throw new Error('Impossible de récupérer les horaires de prière.');
+    // Format attendu par Aladhan : DD-MM-YYYY
+    // On utilise les dates locales pour éviter les décalages UTC.
+    const day = String(requestedDate.getDate()).padStart(2, '0');
+    const month = String(requestedDate.getMonth() + 1).padStart(2, '0');
+    const year = requestedDate.getFullYear();
+
+    const date = `${day}-${month}-${year}`;
+
+    // Méthode 3 : Muslim World League.
+    const url =
+      `https://api.aladhan.com/v1/timings/${date}` +
+      `?latitude=${latitude}&longitude=${longitude}&method=3`;
+
+    const response = await fetch(url);
+
+    if (!response.ok) {
+      throw new Error(
+        'Impossible de récupérer les horaires de prière.',
+      );
+    }
+
+    const result = await response.json();
+
+    if (result.code !== 200 || !result.data) {
+      throw new Error(
+        'Réponse invalide du service des horaires.',
+      );
+    }
+
+    const data = result.data;
+    const timings = data.timings;
+    const hijri = data.date.hijri;
+
+    const cleanTime = (value: string): string =>
+      value?.split(' ')[0] || '--:--';
+
+    return {
+      timings: {
+        Fajr: cleanTime(timings.Fajr),
+        Sunrise: cleanTime(timings.Sunrise),
+        Dhuhr: cleanTime(timings.Dhuhr),
+        Asr: cleanTime(timings.Asr),
+        Maghrib: cleanTime(timings.Maghrib),
+        Isha: cleanTime(timings.Isha),
+      },
+      hijriDate: hijri.date,
+      hijriMonth: hijri.month.ar,
+      hijriYear: hijri.year,
+    };
   }
+}
 
-  const timings = result.data.timings;
-
-  return {
-    timings: {
-      Fajr: cleanTime(timings.Fajr),
-      Sunrise: cleanTime(timings.Sunrise),
-      Dhuhr: cleanTime(timings.Dhuhr),
-      Asr: cleanTime(timings.Asr),
-      Maghrib: cleanTime(timings.Maghrib),
-      Isha: cleanTime(timings.Isha),
-    },
-    hijriDate: result.data.date.hijri.date,
-    hijriMonth: result.data.date.hijri.month.ar,
-    hijriYear: result.data.date.hijri.year,
-    timezone: result.data.meta.timezone,
-    location: `${CITY}, ${COUNTRY}`,
-  };
-};
+export default PrayerService;

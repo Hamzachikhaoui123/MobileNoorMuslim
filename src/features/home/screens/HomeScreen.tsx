@@ -10,7 +10,9 @@ import {
   Alert,
   ActivityIndicator,
 } from 'react-native';
+
 import {SafeAreaView} from 'react-native-safe-area-context';
+
 import {
   useNavigation,
   NavigationProp,
@@ -34,6 +36,9 @@ import {
   Spacing,
   Radius,
 } from '../../../theme';
+
+// Section réutilisable des mosquées proches
+import NearbyMosquesSection from '../../prayer/screen/NearbyMosquesSection';
 
 type PrayerItem = {
   name: keyof PrayerDay['timings'];
@@ -73,21 +78,26 @@ const HomeScreen = () => {
   const navigation =
     useNavigation<NavigationProp<MainTabParamList>>();
 
+  // Localisation GPS
   const [location, setLocation] =
     useState<LocationResult | null>(null);
 
+  // Ville et pays
   const [cityLocation, setCityLocation] =
     useState<CityLocation | null>(null);
 
+  // Horaires d'aujourd'hui
   const [prayerDay, setPrayerDay] =
     useState<PrayerDay | null>(null);
 
+  // Horaires de demain
   const [tomorrowPrayerDay, setTomorrowPrayerDay] =
     useState<PrayerDay | null>(null);
 
   const [loadingLocation, setLoadingLocation] =
     useState(false);
 
+  // Heure actuelle
   const [currentTime, setCurrentTime] =
     useState(new Date());
 
@@ -109,14 +119,17 @@ const HomeScreen = () => {
 
       setCityLocation(city);
 
+      // Horaires d'aujourd'hui
       const today = await PrayerService.getPrayerTimes(
         latitude,
         longitude,
       );
 
+      // Calcul de la date de demain
       const tomorrow = new Date();
       tomorrow.setDate(tomorrow.getDate() + 1);
 
+      // Horaires de demain
       const tomorrowData = await PrayerService.getPrayerTimes(
         latitude,
         longitude,
@@ -225,7 +238,8 @@ const HomeScreen = () => {
       return null;
     }
 
-    const now = new Date();
+    const now = currentTime;
+
     const currentMinutes =
       now.getHours() * 60 + now.getMinutes();
 
@@ -256,17 +270,20 @@ const HomeScreen = () => {
 
   const nextPrayer = getNextPrayer();
 
+  // Calcul du temps restant
   const getRemainingTime = () => {
     if (!nextPrayer) {
       return '--:--:--';
     }
 
-    const now = new Date();
+    const now = currentTime;
+
     const [hours, minutes] = nextPrayer.time
       .split(':')
       .map(Number);
 
     const target = new Date(now);
+
     target.setHours(hours, minutes, 0, 0);
 
     if (nextPrayer.isTomorrow) {
@@ -279,6 +296,7 @@ const HomeScreen = () => {
     );
 
     const totalSeconds = Math.floor(difference / 1000);
+
     const h = Math.floor(totalSeconds / 3600);
     const m = Math.floor((totalSeconds % 3600) / 60);
     const s = totalSeconds % 60;
@@ -296,244 +314,257 @@ const HomeScreen = () => {
   };
 
   return (
-  <SafeAreaView
-    style={styles.safeArea}
-    edges={['top']}
-  >
-    <ScrollView
-      style={styles.container}
-      contentContainerStyle={styles.content}
-      showsVerticalScrollIndicator={false}
-      automaticallyAdjustContentInsets={false}
-      contentInsetAdjustmentBehavior="never"
+    <SafeAreaView
+      style={styles.safeArea}
+      edges={['top']}
     >
+      <ScrollView
+        style={styles.container}
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+        automaticallyAdjustContentInsets={false}
+        contentInsetAdjustmentBehavior="never"
+      >
 
-      {/* Header */}
-      <View style={styles.header}>
-        <View>
-          <Text style={styles.appName}>نور المسلم</Text>
-          <Text style={styles.greeting}>
-            السلام عليكم ورحمة الله
-          </Text>
-          <Text style={styles.date}>
-            {formattedDate}
-          </Text>
+        {/* Header */}
+        <View style={styles.header}>
+          <View>
+            <Text style={styles.appName}>نور المسلم</Text>
+
+            <Text style={styles.greeting}>
+              السلام عليكم ورحمة الله
+            </Text>
+
+            <Text style={styles.date}>
+              {formattedDate}
+            </Text>
+          </View>
+
+          <View style={styles.logo}>
+            <Text style={styles.logoText}>☪</Text>
+          </View>
         </View>
 
-        <View style={styles.logo}>
-          <Text style={styles.logoText}>☪</Text>
-        </View>
-      </View>
+        {/* Localisation */}
+        <View style={styles.locationCard}>
+          <View style={styles.locationInfo}>
+            <Text style={styles.locationTitle}>
+              📍 Ma localisation
+            </Text>
 
-      {/* Localisation */}
-      <View style={styles.locationCard}>
-        <View style={styles.locationInfo}>
-          <Text style={styles.locationTitle}>
-            📍 Ma localisation
+            <Text style={styles.locationCity}>
+              {cityLocation
+                ? `${cityLocation.city}, ${cityLocation.country}`
+                : 'Localisation non définie'}
+            </Text>
+
+            {location && (
+              <Text style={styles.coordinates}>
+                {location.latitude.toFixed(4)},{' '}
+                {location.longitude.toFixed(4)}
+              </Text>
+            )}
+          </View>
+
+          <Pressable
+            style={styles.locationButton}
+            onPress={handleGetLocation}
+            disabled={loadingLocation}
+          >
+            {loadingLocation ? (
+              <ActivityIndicator color={Colors.white} />
+            ) : (
+              <Text style={styles.locationButtonText}>
+                Actualiser
+              </Text>
+            )}
+          </Pressable>
+        </View>
+
+        {/* Prochaine prière */}
+        <View style={styles.nextPrayerCard}>
+          <Text style={styles.nextPrayerLabel}>
+            PROCHAINE PRIÈRE
           </Text>
 
-          <Text style={styles.locationCity}>
-            {cityLocation
-              ? `${cityLocation.city}, ${cityLocation.country}`
-              : 'Localisation non définie'}
-          </Text>
-
-          {location && (
-            <Text style={styles.coordinates}>
-              {location.latitude.toFixed(4)}, {location.longitude.toFixed(4)}
-            </Text>
-          )}
-        </View>
-
-        <Pressable
-          style={styles.locationButton}
-          onPress={handleGetLocation}
-          disabled={loadingLocation}>
-
-          {loadingLocation ? (
-            <ActivityIndicator color={Colors.white} />
-          ) : (
-            <Text style={styles.locationButtonText}>
-              Actualiser
-            </Text>
-          )}
-        </Pressable>
-      </View>
-
-      {/* Prochaine prière */}
-      <View style={styles.nextPrayerCard}>
-        <Text style={styles.nextPrayerLabel}>
-          PROCHAINE PRIÈRE
-        </Text>
-
-        {nextPrayer ? (
-          <>
-            <Text style={styles.nextPrayerName}>
-              {nextPrayer.arabic}
-            </Text>
-
-            <Text style={styles.nextPrayerFrench}>
-              {nextPrayer.name}
-              {nextPrayer.isTomorrow ? ' (demain)' : ''}
-            </Text>
-
-            <Text style={styles.nextPrayerTime}>
-              {formatTime(nextPrayer.time)}
-            </Text>
-
-            <View style={styles.countdownContainer}>
-              <Text style={styles.countdownLabel}>
-                Temps restant
+          {nextPrayer ? (
+            <>
+              <Text style={styles.nextPrayerName}>
+                {nextPrayer.arabic}
               </Text>
 
-              <Text style={styles.countdown}>
-                {getRemainingTime()}
+              <Text style={styles.nextPrayerFrench}>
+                {nextPrayer.name}
+                {nextPrayer.isTomorrow ? ' (demain)' : ''}
               </Text>
-            </View>
-          </>
-        ) : (
-          <Text style={styles.emptyText}>
-            {loadingLocation
-              ? 'Chargement des horaires...'
-              : 'Activez votre localisation pour afficher la prochaine prière.'}
-          </Text>
-        )}
-      </View>
 
-      {/* Date Hijri */}
-      <View style={styles.hijriCard}>
-        <Text style={styles.hijriIcon}>🌙</Text>
+              <Text style={styles.nextPrayerTime}>
+                {formatTime(nextPrayer.time)}
+              </Text>
 
-        <View style={styles.hijriInfo}>
-          <Text style={styles.hijriTitle}>
-            Date Hijri
-          </Text>
-
-          <Text style={styles.hijriDate}>
-            {prayerDay
-              ? `${prayerDay.hijriDate} ${prayerDay.hijriMonth} ${prayerDay.hijriYear}`
-              : 'Chargement...'}
-          </Text>
-        </View>
-      </View>
-
-      {/* Horaires de prière */}
-      <View style={styles.sectionHeader}>
-        <Text style={styles.sectionTitle}>
-          Horaires de prière
-        </Text>
-
-        <Text style={styles.sectionArabic}>
-          مواقيت الصلاة
-        </Text>
-      </View>
-
-      <View style={styles.prayerList}>
-        {prayers.map(prayer => {
-          const time = prayerDay?.timings[prayer.name];
-          const isNext =
-            nextPrayer?.name === prayer.name &&
-            !nextPrayer.isTomorrow;
-
-          return (
-            <View
-              key={prayer.name}
-              style={[
-                styles.prayerItem,
-                isNext && styles.prayerItemActive,
-              ]}>
-
-              <View style={styles.prayerLeft}>
-                <Text style={styles.prayerIcon}>
-                  {prayer.icon}
+              <View style={styles.countdownContainer}>
+                <Text style={styles.countdownLabel}>
+                  Temps restant
                 </Text>
 
-                <View>
-                  <Text
-                    style={[
-                      styles.prayerName,
-                      isNext && styles.activeText,
-                    ]}>
-                    {prayer.name}
-                  </Text>
-
-                  <Text style={styles.prayerArabic}>
-                    {prayer.arabic}
-                  </Text>
-                </View>
+                <Text style={styles.countdown}>
+                  {getRemainingTime()}
+                </Text>
               </View>
+            </>
+          ) : (
+            <Text style={styles.emptyText}>
+              {loadingLocation
+                ? 'Chargement des horaires...'
+                : 'Activez votre localisation pour afficher la prochaine prière.'}
+            </Text>
+          )}
+        </View>
 
-              <Text
+        {/* Date Hijri */}
+        <View style={styles.hijriCard}>
+          <Text style={styles.hijriIcon}>🌙</Text>
+
+          <View style={styles.hijriInfo}>
+            <Text style={styles.hijriTitle}>
+              Date Hijri
+            </Text>
+
+            <Text style={styles.hijriDate}>
+              {prayerDay
+                ? `${prayerDay.hijriDate} ${prayerDay.hijriMonth} ${prayerDay.hijriYear}`
+                : 'Chargement...'}
+            </Text>
+          </View>
+        </View>
+
+        {/* Horaires de prière */}
+        <View style={styles.sectionHeader}>
+          <Text style={styles.sectionTitle}>
+            Horaires de prière
+          </Text>
+
+          <Text style={styles.sectionArabic}>
+            مواقيت الصلاة
+          </Text>
+        </View>
+
+        <View style={styles.prayerList}>
+          {prayers.map(prayer => {
+            const time = prayerDay?.timings[prayer.name];
+
+            const isNext =
+              nextPrayer?.name === prayer.name &&
+              !nextPrayer.isTomorrow;
+
+            return (
+              <View
+                key={prayer.name}
                 style={[
-                  styles.prayerTime,
-                  isNext && styles.activeText,
-                ]}>
-                {time ? formatTime(time) : '--:--'}
+                  styles.prayerItem,
+                  isNext && styles.prayerItemActive,
+                ]}
+              >
+                <View style={styles.prayerLeft}>
+                  <Text style={styles.prayerIcon}>
+                    {prayer.icon}
+                  </Text>
+
+                  <View>
+                    <Text
+                      style={[
+                        styles.prayerName,
+                        isNext && styles.activeText,
+                      ]}
+                    >
+                      {prayer.name}
+                    </Text>
+
+                    <Text style={styles.prayerArabic}>
+                      {prayer.arabic}
+                    </Text>
+                  </View>
+                </View>
+
+                <Text
+                  style={[
+                    styles.prayerTime,
+                    isNext && styles.activeText,
+                  ]}
+                >
+                  {time ? formatTime(time) : '--:--'}
+                </Text>
+              </View>
+            );
+          })}
+        </View>
+
+        {/* Mosquées à proximité */}
+        <NearbyMosquesSection
+          latitude={location?.latitude ?? null}
+          longitude={location?.longitude ?? null}
+        />
+
+        {/* Raccourcis */}
+        <View style={styles.sectionHeader}>
+          <Text style={styles.sectionTitle}>
+            Accès rapide
+          </Text>
+
+          <Text style={styles.sectionArabic}>
+            خدمات التطبيق
+          </Text>
+        </View>
+
+        <View style={styles.shortcutsGrid}>
+          {shortcuts.map(item => (
+            <Pressable
+              key={item.route}
+              style={styles.shortcutCard}
+              onPress={() => handleShortcut(item.route)}
+            >
+              <Text style={styles.shortcutIcon}>
+                {item.icon}
               </Text>
-            </View>
-          );
-        })}
-      </View>
 
-      {/* Raccourcis */}
-      <View style={styles.sectionHeader}>
-        <Text style={styles.sectionTitle}>
-          Accès rapide
+              <Text style={styles.shortcutTitle}>
+                {item.title}
+              </Text>
+
+              <Text style={styles.shortcutArabic}>
+                {item.arabic}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+
+        {/* Rappel */}
+        <View style={styles.reminderCard}>
+          <Text style={styles.reminderArabic}>
+            فَاذْكُرُونِي أَذْكُرْكُمْ
+          </Text>
+
+          <Text style={styles.reminderTranslation}>
+            « Souvenez-vous de Moi, Je Me souviendrai de vous. »
+          </Text>
+
+          <Text style={styles.reminderSource}>
+            Sourate Al-Baqara, verset 152
+          </Text>
+        </View>
+
+        {/* Footer */}
+        <Text style={styles.footer}>
+          NoorMuslim • نور المسلم
         </Text>
 
-        <Text style={styles.sectionArabic}>
-          خدمات التطبيق
-        </Text>
-      </View>
-
-      <View style={styles.shortcutsGrid}>
-        {shortcuts.map(item => (
-          <Pressable
-            key={item.route}
-            style={styles.shortcutCard}
-            onPress={() => handleShortcut(item.route)}>
-
-            <Text style={styles.shortcutIcon}>
-              {item.icon}
-            </Text>
-
-            <Text style={styles.shortcutTitle}>
-              {item.title}
-            </Text>
-
-            <Text style={styles.shortcutArabic}>
-              {item.arabic}
-            </Text>
-          </Pressable>
-        ))}
-      </View>
-
-      {/* Rappel */}
-      <View style={styles.reminderCard}>
-        <Text style={styles.reminderArabic}>
-          فَاذْكُرُونِي أَذْكُرْكُمْ
-        </Text>
-
-        <Text style={styles.reminderTranslation}>
-          « Souvenez-vous de Moi, Je Me souviendrai de vous. »
-        </Text>
-
-        <Text style={styles.reminderSource}>
-          Sourate Al-Baqara, verset 152
-        </Text>
-      </View>
-
-      <Text style={styles.footer}>
-        NoorMuslim • نور المسلم
-      </Text>
-        </ScrollView>
-  </SafeAreaView>
-
+      </ScrollView>
+    </SafeAreaView>
   );
 };
 
 const styles = StyleSheet.create({
-      safeArea: {
+  safeArea: {
     flex: 1,
     backgroundColor: Colors.background,
   },
@@ -548,9 +579,6 @@ const styles = StyleSheet.create({
     paddingTop: Spacing.md,
     paddingBottom: Spacing.md,
   },
-
-
-
 
   header: {
     flexDirection: 'row',
