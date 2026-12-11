@@ -14,11 +14,14 @@ import ProfileScreen from '../features/profile/screens/ProfileScreen';
 import TasbihScreen from '../features/tasbih/screens/TasbihScreen';
 import PrayerScreen from '../features/prayer/screen/PrayerScreen';
 
+
+import QuranNavigator from '../features/quran/navigation/QuranNavigator';
+
 const Tab = createBottomTabNavigator<MainTabParamList>();
 
 const icons: Record<keyof MainTabParamList, string> = {
   Accueil: '⌂',
-  Coran: '📖',
+  Quran: '📖',
   Adhkar: '🤲',
   Qibla: '🧭',
   Profil: '👤',
@@ -60,7 +63,7 @@ const MainTabNavigator = () => {
         ),
       })}>
       <Tab.Screen name="Accueil" component={HomeScreen} />
-      <Tab.Screen name="Coran" component={QuranScreen} />
+      <Tab.Screen name="Quran" component={QuranNavigator} />
       <Tab.Screen name="Adhkar" component={AdhkarScreen} />
       <Tab.Screen name="Qibla" component={QiblaScreen} />
       <Tab.Screen name="Profil" component={ProfileScreen} />

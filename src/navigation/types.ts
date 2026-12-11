@@ -8,7 +8,7 @@ export type RootStackParamList = {
 export type MainTabParamList = {
   Accueil: undefined;
   Prière: undefined;
-  Coran: undefined;
+  Quran: undefined;
   Adhkar: undefined;
   Qibla: undefined;
   Tasbih: undefined;

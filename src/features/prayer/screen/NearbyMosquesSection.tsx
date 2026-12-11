@@ -18,6 +18,7 @@ import type {Mosque} from '../services/mosqueService';
 interface NearbyMosquesSectionProps {
   latitude: number | null;
   longitude: number | null;
+  onPressSeeAll: () => void;
 }
 
 const SEARCH_RADIUS = 5000;
@@ -26,6 +27,7 @@ const MAX_MOSQUES = 3;
 const NearbyMosquesSection = ({
   latitude,
   longitude,
+  onPressSeeAll,
 }: NearbyMosquesSectionProps) => {
   const [mosques, setMosques] = useState<Mosque[]>([]);
   const [loading, setLoading] = useState(false);
@@ -128,21 +130,31 @@ const NearbyMosquesSection = ({
     <View style={styles.container}>
 
       {/* Header */}
-      <View style={styles.header}>
-        <View>
-          <Text style={styles.title}>
-            Mosquées à proximité
-          </Text>
+   {/* Header cliquable */}
+<Pressable
+  style={styles.header}
+  onPress={onPressSeeAll}
+  accessibilityRole="button"
+  accessibilityLabel="Afficher toutes les mosquées à proximité"
+>
+  <View style={styles.headerInfo}>
+    <Text style={styles.title}>
+      Mosquées à proximité
+    </Text>
 
-          <Text style={styles.subtitle}>
-            المساجد القريبة منك
-          </Text>
-        </View>
+    <Text style={styles.subtitle}>
+      المساجد القريبة منك
+    </Text>
+  </View>
 
-        <Text style={styles.mosqueIcon}>
-          🕌
-        </Text>
-      </View>
+  <View style={styles.headerActions}>
+    <Text style={styles.seeAllText}>
+      Voir tout
+    </Text>
+
+    <Text style={styles.mosqueIcon}>🕌</Text>
+  </View>
+</Pressable>
 
       {/* Position GPS indisponible */}
       {latitude === null || longitude === null ? (
@@ -255,7 +267,21 @@ const styles = StyleSheet.create({
     marginTop: Spacing.lg,
     marginBottom: Spacing.md,
   },
+headerInfo: {
+  flex: 1,
+},
 
+headerActions: {
+  flexDirection: 'row',
+  alignItems: 'center',
+},
+
+seeAllText: {
+  color: Colors.primary,
+  fontSize: 13,
+  fontWeight: '700',
+  marginRight: 10,
+},
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',

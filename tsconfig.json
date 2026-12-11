@@ -4,5 +4,12 @@
   },
   "extends": "@react-native/typescript-config",
   "include": ["**/*.ts", "**/*.tsx"],
-  "exclude": ["**/node_modules", "**/Pods"]
+  "exclude": ["**/node_modules", "**/Pods"],
+  
+  "extends": "@react-native/typescript-config",
+  "exclude": [
+    "node_modules",
+    "_crash-test-backup"
+  ]
+
 }

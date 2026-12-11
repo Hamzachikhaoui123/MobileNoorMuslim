@@ -55,7 +55,7 @@ const prayers: PrayerItem[] = [
 ];
 
 const shortcuts = [
-  {title: 'Coran', arabic: 'القرآن', icon: '📖', route: 'Coran'},
+  {title: 'Quran', arabic: 'القرآن', icon: '📖', route: 'Quran'},
   {title: 'Adhkar', arabic: 'الأذكار', icon: '🤲', route: 'Adhkar'},
   {title: 'Qibla', arabic: 'القبلة', icon: '🧭', route: 'Qibla'},
   {title: 'Tasbih', arabic: 'التسبيح', icon: '📿', route: 'Tasbih'},
@@ -500,10 +500,13 @@ const HomeScreen = () => {
         </View>
 
         {/* Mosquées à proximité */}
-        <NearbyMosquesSection
-          latitude={location?.latitude ?? null}
-          longitude={location?.longitude ?? null}
-        />
+<NearbyMosquesSection
+  latitude={location?.latitude ?? null}
+  longitude={location?.longitude ?? null}
+  onPressSeeAll={() => {
+    navigation.getParent()?.navigate('NearbyMosques' as never);
+  }}
+/>
 
         {/* Raccourcis */}
         <View style={styles.sectionHeader}>

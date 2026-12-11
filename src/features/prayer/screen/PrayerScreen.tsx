@@ -28,7 +28,12 @@ import {
 } from '../../../theme';
 
 import NearbyMosquesSection from './NearbyMosquesSection'
+import {
+  useNavigation,
+  NavigationProp,
+} from '@react-navigation/native';
 
+import {MainTabParamList} from '../../../navigation/types';
 type PrayerItem = {
   key: keyof PrayerTimings;
   name: string;
@@ -87,7 +92,8 @@ const PrayerScreen = () => {
   // Horaires de prière
   const [prayerData, setPrayerData] =
     useState<PrayerDay | null>(null);
-
+const navigation =
+  useNavigation<NavigationProp<MainTabParamList>>();
   // Position GPS
   const [coordinates, setCoordinates] = useState<{
     latitude: number;
@@ -314,10 +320,14 @@ const PrayerScreen = () => {
         )}
 
         {/* Mosquées à proximité */}
-    <NearbyMosquesSection
-          latitude={coordinates?.latitude ?? null}
-          longitude={coordinates?.longitude ?? null}
-        />
+ {/* Mosquées à proximité */}
+<NearbyMosquesSection
+  latitude={coordinates?.latitude ?? null}
+  longitude={coordinates?.longitude ?? null}
+  onPressSeeAll={() => {
+    navigation.getParent()?.navigate('NearbyMosques' as never);
+  }}
+/>
         {/* Footer */}
         <Text style={styles.footer}>
           NoorMuslim • نور المسلم
