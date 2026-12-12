@@ -11,6 +11,7 @@ export type MainTabParamList = {
   Quran: undefined;
   Adhkar: undefined;
   Qibla: undefined;
-  Tasbih: undefined;
   Profil: undefined;
+  Tasbih: undefined;
+  HijriCalendar: undefined;
 };

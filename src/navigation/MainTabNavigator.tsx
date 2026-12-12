@@ -16,6 +16,7 @@ import PrayerScreen from '../features/prayer/screen/PrayerScreen';
 
 
 import QuranNavigator from '../features/quran/navigation/QuranNavigator';
+import HijriCalendarScreen from '../features/calendar/screens/HijriCalendarScreen';
 
 const Tab = createBottomTabNavigator<MainTabParamList>();
 
@@ -27,6 +28,7 @@ const icons: Record<keyof MainTabParamList, string> = {
   Profil: '👤',
   Tasbih: '📿',
   Prière: '🕌',
+  HijriCalendar: '📅',
 };
 
 const MainTabNavigator = () => {
@@ -68,6 +70,10 @@ const MainTabNavigator = () => {
       <Tab.Screen name="Qibla" component={QiblaScreen} />
       <Tab.Screen name="Profil" component={ProfileScreen} />
       <Tab.Screen name="Tasbih" component={TasbihScreen} />
+           <Tab.Screen
+        name="HijriCalendar"
+        component={HijriCalendarScreen}
+      />
       <Tab.Screen name="Prière" component={PrayerScreen} />
     </Tab.Navigator>
   );
