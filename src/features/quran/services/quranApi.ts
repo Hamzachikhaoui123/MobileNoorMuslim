@@ -558,14 +558,7 @@ export async function getFeaturedHafsReciters(
     isFeaturedReciter,
   );
 
-  console.log(
-    '[QURAN] Réciteurs trouvés:',
-    featuredReciters.map(reciter => ({
-      code: reciter.code,
-      name: reciter.name,
-      latin: reciter.name_latin,
-    })),
-  );
+
 
   if (featuredReciters.length === 0) {
     return [];
@@ -682,16 +675,7 @@ export async function getFeaturedHafsReciters(
     return priorityA - priorityB;
   });
 
-  console.log(
-    '[QURAN] Récitations Hafs disponibles:',
-    result.map(item => ({
-      name: item.name,
-      nameLatin: item.nameLatin,
-      recitationCode: item.recitationCode,
-      riwayah: item.riwayahCode,
-      style: item.style,
-    })),
-  );
+
 
   if (result.length > 0) {
     recitersCache.set(surahNumber, result);

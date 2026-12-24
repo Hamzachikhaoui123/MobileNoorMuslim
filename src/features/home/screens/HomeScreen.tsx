@@ -39,6 +39,7 @@ import {
 
 // Section réutilisable des mosquées proches
 import NearbyMosquesSection from '../../prayer/screen/NearbyMosquesSection';
+import PrayerNotificationService from '../../prayer/services/PrayerNotificationService';
 
 type PrayerItem = {
   name: keyof PrayerDay['timings'];
@@ -110,8 +111,11 @@ const HomeScreen = () => {
   });
 
   // Chargement ville et horaires de prière
-  const loadPrayerData = useCallback(
-    async (latitude: number, longitude: number) => {
+// Chargement ville, horaires de prière et notifications Adhan
+const loadPrayerData = useCallback(
+  async (latitude: number, longitude: number) => {
+    try {
+      // 1. Récupérer la ville et le pays
       const city = await PrayerService.getCityAndCountry(
         latitude,
         longitude,
@@ -119,28 +123,81 @@ const HomeScreen = () => {
 
       setCityLocation(city);
 
-      // Horaires d'aujourd'hui
+      // 2. Récupérer les horaires d'aujourd'hui
       const today = await PrayerService.getPrayerTimes(
         latitude,
         longitude,
       );
 
-      // Calcul de la date de demain
+      // 3. Calculer la date de demain
       const tomorrow = new Date();
       tomorrow.setDate(tomorrow.getDate() + 1);
 
-      // Horaires de demain
+      // 4. Récupérer les horaires de demain
       const tomorrowData = await PrayerService.getPrayerTimes(
         latitude,
         longitude,
         tomorrow,
       );
 
+      // 5. Mettre à jour les horaires affichés
       setPrayerDay(today);
       setTomorrowPrayerDay(tomorrowData);
-    },
-    [],
+
+      // 6. Programmer les notifications Adhan
+      try {
+        const scheduledCount =
+          await PrayerNotificationService.schedulePrayerNotifications(
+            latitude,
+            longitude,
+            {
+              Fajr: true,
+              Dhuhr: true,
+              Asr: true,
+              Maghrib: true,
+              Isha: true,
+            },
+          );
+
+   
+      }catch (notificationError) {
+
+
+  Alert.alert(
+    'Autorisation nécessaire',
+    'Pour recevoir les notifications Adhan à l’heure exacte, autorisez les alarmes dans les paramètres Android.',
+    [
+      {
+        text: 'Plus tard',
+        style: 'cancel',
+      },
+      {
+        text: 'Autoriser',
+        onPress: async () => {
+          try {
+            await PrayerNotificationService.openExactAlarmSettings();
+          } catch (error) {
+            console.error(
+              'Erreur ouverture paramètres alarmes :',
+              error,
+            );
+          }
+        },
+      },
+    ],
   );
+}
+    } catch (error) {
+      console.error(
+        '❌ Erreur chargement horaires de prière :',
+        error,
+      );
+
+      throw error;
+    }
+  },
+  [],
+);
 
   // Charger la dernière localisation enregistrée
   useEffect(() => {

@@ -99,7 +99,6 @@ const TasbihScreen = () => {
           );
         }
       } catch (error) {
-        console.log('Erreur chargement Tasbih:', error);
       } finally {
         setLoading(false);
       }
@@ -128,7 +127,6 @@ const TasbihScreen = () => {
           }),
         );
       } catch (error) {
-        console.log('Erreur sauvegarde Tasbih:', error);
       }
     };
 

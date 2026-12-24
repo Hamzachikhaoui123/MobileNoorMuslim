@@ -10,12 +10,7 @@ export const API_BASE_URL =
     ? ANDROID_API_URL
     : IOS_API_URL;
 
-console.log('API CONFIG:', {
-  platform: Platform.OS,
-  androidUrl: ANDROID_API_URL,
-  iosUrl: IOS_API_URL,
-  selectedUrl: API_BASE_URL,
-});
+
 
 if (!API_BASE_URL) {
   console.error('API_BASE_URL est vide. Vérifie le fichier .env.');
