@@ -16,7 +16,58 @@ export interface MosqueSearchParams {
   longitude: number;
   radius?: number;
 }
+export interface MosqueRoute {
+  distanceMeters: number;
+  durationSeconds: number;
+  coordinates: [number, number][];
+}
+export interface MosqueRouteParams {
+  originLatitude: number;
+  originLongitude: number;
+  destinationLatitude: number;
+  destinationLongitude: number;
+}
 
+export async function getMosqueRoute({
+  originLatitude,
+  originLongitude,
+  destinationLatitude,
+  destinationLongitude,
+}: MosqueRouteParams): Promise<MosqueRoute> {
+  const response = await fetch(
+    `${API_BASE_URL}/api/mosques/route`,
+    {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        originLatitude,
+        originLongitude,
+        destinationLatitude,
+        destinationLongitude,
+      }),
+    },
+  );
+
+  if (!response.ok) {
+    const message = await response.text();
+    throw new Error(
+      message || `Erreur lors du calcul du trajet (${response.status})`,
+    );
+  }
+
+  const data: MosqueRoute = await response.json();
+
+  if (
+    !Array.isArray(data.coordinates) ||
+    data.coordinates.length < 2
+  ) {
+    throw new Error('Le tracé de l’itinéraire est invalide.');
+  }
+
+  return data;
+}
 export async function getNearbyMosques({
   latitude,
   longitude,
